@@ -1,0 +1,14 @@
+# Core data & Kaggle ingestion
+pandas
+kagglehub
+
+# PostgreSQL & configuration
+SQLAlchemy
+psycopg2-binary
+python-dotenv
+
+# Optional MinIO raw-file archive
+minio
+
+# Testing
+pytest
