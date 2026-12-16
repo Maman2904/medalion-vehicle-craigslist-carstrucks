@@ -69,7 +69,7 @@ def download_dataset(**context) -> str:
             f"vehicles.csv tidak ditemukan pada dataset Kaggle: {DATASET}"
         )
 
-    shutil.copy2(matches[0], CSV_PATH)
+    shutil.copyfile(matches[0], CSV_PATH)
     if not CSV_PATH.exists() or CSV_PATH.stat().st_size == 0:
         raise RuntimeError("File hasil download kosong atau tidak ditemukan.")
 
@@ -295,7 +295,7 @@ with DAG(
     description="Craigslist Vehicles: Kaggle to PostgreSQL Medallion layers",
     default_args=default_args,
     start_date=datetime(2026, 1, 1),
-    schedule=_dag_schedule,  # Set VEHICLES_DAG_SCHEDULE=@daily after validating the first manual run.
+    schedule="*/10 * * * *",  # Set VEHICLES_DAG_SCHEDULE=@daily after validating the first manual run.
     catchup=False,
     max_active_runs=1,
     tags=["medallion", "craigslist", "postgresql"],
