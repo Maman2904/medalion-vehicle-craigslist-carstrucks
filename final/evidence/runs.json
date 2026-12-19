@@ -1,0 +1,68 @@
+[
+  {
+    "start_utc": "2026-12-19T06:38:37.353367+00:00",
+    "successful_tasks": [],
+    "retry_detected": false,
+    "zombie_detected": true
+  },
+  {
+    "start_utc": "2026-12-19T06:51:44.673063+00:00",
+    "successful_tasks": [
+      "build_gold",
+      "create_or_refresh_mart_views",
+      "ingest_bronze",
+      "transform_silver",
+      "validate_quality"
+    ],
+    "retry_detected": true,
+    "zombie_detected": false,
+    "bronze": {
+      "batch_id": "5ca2ff30-d762-410b-9f72-3496c907284b",
+      "sha256": "ee23f0e77ba5315ab693d9f49de0885c4043a141a2c056059eb043fca33b2c38",
+      "inserted_rows": 295451,
+      "snapshot_rows": 295451,
+      "reused": false,
+      "archive": "austinreese/craigslist-carstrucks-data/sha256=ee23f0e77ba5315ab693d9f49de0885c4043a141a2c056059eb043fca33b2c38/vehicles.csv"
+    },
+    "validation": {
+      "bronze_rows": 295451,
+      "silver_rows": 295451,
+      "bad_batches": 0,
+      "gold_rows": 295451,
+      "bad_lineage": 0,
+      "missing_keys": 0,
+      "clean_rows": 281104,
+      "bad_quality": 0
+    }
+  },
+  {
+    "start_utc": "2026-12-19T07:25:20.798947+00:00",
+    "successful_tasks": [
+      "build_gold",
+      "create_or_refresh_mart_views",
+      "ingest_bronze",
+      "transform_silver",
+      "validate_quality"
+    ],
+    "retry_detected": false,
+    "zombie_detected": false,
+    "bronze": {
+      "batch_id": "5ca2ff30-d762-410b-9f72-3496c907284b",
+      "sha256": "ee23f0e77ba5315ab693d9f49de0885c4043a141a2c056059eb043fca33b2c38",
+      "inserted_rows": 0,
+      "snapshot_rows": 295451,
+      "reused": true,
+      "archive": "austinreese/craigslist-carstrucks-data/sha256=ee23f0e77ba5315ab693d9f49de0885c4043a141a2c056059eb043fca33b2c38/vehicles.csv"
+    },
+    "validation": {
+      "bronze_rows": 295451,
+      "silver_rows": 295451,
+      "bad_batches": 0,
+      "gold_rows": 295451,
+      "bad_lineage": 0,
+      "missing_keys": 0,
+      "clean_rows": 281104,
+      "bad_quality": 0
+    }
+  }
+]

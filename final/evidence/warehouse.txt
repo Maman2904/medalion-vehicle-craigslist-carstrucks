@@ -1,0 +1,34 @@
+                           file_sha256                            |               batch_id               | row_count |           loaded_at
+ ee23f0e77ba5315ab693d9f49de0885c4043a141a2c056059eb043fca33b2c38 | 5ca2ff30-d762-410b-9f72-3496c907284b |    295451 | 2026-12-19 07:07:01.595004+00
+ bronze | silver |  gold  | snapshots
+ 295451 | 295451 | 295451 |         1
+ repeated_vin_groups | extra_listings
+               29996 |          84239
+ total_listings | clean_listings | non_clean_listings | clean_listing_pct | distinct_vehicle_combinations | distinct_locations | avg_clean_price | median_clean_price | avg_clean_odometer |   first_posting_date   |  latest_posting_date
+         295451 |         281104 |              14347 |             95.14 |                        166570 |              45631 |        18171.32 |              12995 |          112023.23 | 2026-09-30 07:17:53+00 | 2026-11-03 04:41:25+00
+ month_utc  | listings | median_usd
+ 2026-09-01 |     5363 |      14990
+ 2026-10-01 |   257697 |      12995
+ 2026-11-01 |    18044 |      10995
+ age_years | listings | median_usd
+         0 |     4143 |      42554
+         1 |     7069 |      33995
+         2 |     8611 |      32995
+         3 |     9895 |      28999
+         4 |     9805 |      26691
+         5 |    10925 |      22995
+         6 |    12569 |      19719
+         7 |    16598 |      17995
+         8 |    17278 |      15995
+         9 |    18299 |      13985
+ state |   brand   | listings | brand_rank
+ AK    | ford      |      341 |          1
+ AL    | ford      |      234 |          1
+ AR    | chevrolet |      147 |          1
+ AZ    | ford      |     2463 |          1
+ CA    | ford      |     8417 |          1
+ CO    | ford      |     1914 |          1
+ CT    | ford      |      320 |          1
+ DC    | ford      |      342 |          1
+ DE    | toyota    |       19 |          1
+ FL    | ford      |     2583 |          1
