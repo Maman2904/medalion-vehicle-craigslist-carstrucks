@@ -1,0 +1,6 @@
+ clean_listings | missing_vin | missing_pct | distinct_present_vin | extra_clean_listings | recovered_groups | selected_listings
+         281104 |      115242 |       41.00 |                84958 |                80904 |              171 |            200200
+         method          | listings | missing_vin | with_vin | avg_usd  | median_usd
+ 1. All clean listings   |   281104 |      115242 |   165862 | 18171.32 |   12995.00
+ 2. Latest then validate |   200029 |      115242 |    84787 | 15640.82 |   10990.00
+ 3. Latest valid         |   200200 |      115242 |    84958 | 15646.87 |   10990.00
