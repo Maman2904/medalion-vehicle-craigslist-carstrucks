@@ -12,3 +12,6 @@ minio
 
 # Testing
 pytest
+
+gspread 
+google-auth
