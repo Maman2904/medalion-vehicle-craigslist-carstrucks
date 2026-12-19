@@ -1,5 +1,7 @@
 # Pipeline Analitik Pasar Mobil Bekas (`medallion_vehicles`)
 
+> **Versi FINAL** sudah tersedia di [final/](final/README.md). Ikuti [panduan pemasangan](final/docs/SETUP.md) dari folder tersebut. Dokumentasi di bawah menjelaskan pipeline sebelumnya.
+
 End-to-end Data Engineering pipeline berbasis **Medallion Architecture (Bronze → Silver → Gold)** untuk mengolah dataset **Craigslist Cars+Trucks** dari Kaggle ke dalam PostgreSQL Data Warehouse (Star Schema), mengarsipkan data mentah ke MinIO, mengorkestrasi dengan **Apache Airflow**, serta menyajikan visualisasi interaktif menggunakan **Metabase**.
 
 ---
