@@ -1,7 +1,5 @@
 # Pipeline Analitik Pasar Mobil Bekas (`medallion_vehicles`)
 
-> **Versi FINAL** sudah tersedia di [final/](final/README.md). Ikuti [panduan pemasangan](final/docs/SETUP.md) dari folder tersebut. Dokumentasi di bawah menjelaskan pipeline sebelumnya.
-
 End-to-end Data Engineering pipeline berbasis **Medallion Architecture (Bronze → Silver → Gold)** untuk mengolah dataset **Craigslist Cars+Trucks** dari Kaggle ke dalam PostgreSQL Data Warehouse (Star Schema), mengarsipkan data mentah ke MinIO, mengorkestrasi dengan **Apache Airflow**, serta menyajikan visualisasi interaktif menggunakan **Metabase**.
 
 ---
@@ -31,7 +29,7 @@ Kaggle REST API (austinreese/craigslist-carstrucks-data)
    - Soft quality flags + is_duplicate_vin
    - TRUNCATE + INSERT atomik
                │
-               ▼  [3. build_gold.py]
+               ▼  [3. sql/05_create_gold.sql -> build_gold.py]
     PostgreSQL (Gold - Star Schema)
    - gold.dim_vehicle
    - gold.dim_location
@@ -41,7 +39,7 @@ Kaggle REST API (austinreese/craigslist-carstrucks-data)
                ▼  [4. quality_check.py]
      Data Quality Checks (Fail-fast)
                │
-               ▼  [sql/06_create_data_marts.sql]
+               ▼  [5. sql/06_create_data_marts.sql]
      Gold Data Mart Views (Dashboard Ready)
    - gold.mart_executive_kpi
    - gold.mart_price_trend
@@ -73,28 +71,29 @@ Kaggle REST API (austinreese/craigslist-carstrucks-data)
 ```text
 medallion_vehicles/
 ├── dags/
-│   └── craigslist_medallion_dag.py   # Airflow DAG (Bronze -> Silver -> Gold -> DQC)
-├── scripts/
-│   ├── validate_source.py            # Pre-flight validation & profiling CSV (opsional)
-│   ├── archive_to_minio.py           # Upload & verifikasi raw CSV (SHA-256) ke MinIO
-│   ├── ingest_bronze.py              # Streaming ingest Kaggle -> Bronze + archive MinIO
-│   ├── transform_silver.py           # Transformasi Bronze -> Silver (full refresh atomik)
-│   ├── build_gold.py                 # Build Star Schema di schema gold
-│   └── quality_check.py              # Validasi kualitas data di layer Gold (fail-fast)
-├── sql/
-│   ├── 04_transform_silver.sql       # Versi SQL murni transformasi Silver
-│   └── 06_create_data_marts.sql      # Definisi VIEW Data Mart untuk Dashboard
-├── metabase-data/                    # Persistent volume untuk menyimpan dashboard Metabase
-├── docker-compose.yml                # Stack Airflow, Postgres, Redis, MinIO, Metabase
-├── .env                              # Environment variables lokal (jangan di-commit)
+│   └── craigslist_medallion_dag_v2.py  # Airflow DAG (Bronze -> Silver -> Gold -> DQC)
+├── scripts_v2/
+│   ├── validate_source.py              # Pre-flight validation & profiling CSV (opsional)
+│   ├── archive_to_minio.py             # Upload & verifikasi raw CSV (SHA-256) ke MinIO
+│   ├── ingest_bronze.py                # Streaming ingest Kaggle -> Bronze + archive MinIO
+│   ├── transform_silver.py             # Transformasi Bronze -> Silver (full refresh atomik)
+│   ├── build_gold.py                   # Build Star Schema di schema gold
+│   └── quality_check.py                # Validasi kualitas data di layer Gold (fail-fast)
+├── sql_v2/
+│   ├── 04_transform_silver.sql         # Versi SQL murni transformasi Silver
+│   ├── 05_create_gold.sql              # DDL Pembuatan Schema & Tabel Star Schema (Gold)
+│   └── 06_create_data_marts.sql        # Definisi VIEW Data Mart untuk Dashboard
+├── metabase-data/                      # Persistent volume untuk dashboard Metabase
+├── docker-compose.yml                  # Stack Airflow, Postgres, Redis, MinIO, Metabase
+├── .env                                # Environment variables lokal (jangan di-commit)
 └── README.md
 ```
 
 ---
 
-## Konfigurasi Environment (`.env`)
+## Konfigurasi Environment (`.env` & `docker-compose.yml`)
 
-Siapkan file `.env` di root proyek dengan konfigurasi berikut:
+### 1. File `.env` (Root Proyek)
 
 ```env
 # Kaggle Credentials
@@ -120,6 +119,103 @@ MINIO_SECURE=false
 LOG_LEVEL=INFO
 ```
 
+### 2. Volume & Environment Wajib di `docker-compose.yml` (Airflow)
+Agar container Airflow (`airflow-webserver`, `airflow-scheduler`, `airflow-worker`) bisa mengimpor modul `scripts_v2` dan terkoneksi ke PostgreSQL, pastikan bagian **`x-airflow-common:`** memiliki baris berikut:
+
+```yaml
+  environment: &airflow-common-env
+    # ... konfigurasi Airflow bawaan ...
+    PGHOST: postgres
+    PGPORT: "5432"
+    PGDATABASE: medallion_vehicles
+    PGUSER: airflow
+    PGPASSWORD: airflow
+
+  volumes:
+    - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
+    - ${AIRFLOW_PROJ_DIR:-.}/logs:/opt/airflow/logs
+    - ${AIRFLOW_PROJ_DIR:-.}/config:/opt/airflow/config
+    - ${AIRFLOW_PROJ_DIR:-.}/plugins:/opt/airflow/plugins
+    - ${AIRFLOW_PROJ_DIR:-.}/sql:/opt/airflow/project/sql
+    - ${AIRFLOW_PROJ_DIR:-.}/sql_v2:/opt/airflow/sql_v2
+    - ${AIRFLOW_PROJ_DIR:-.}/data:/opt/airflow/data
+    - ${AIRFLOW_PROJ_DIR:-.}/scripts_v2:/opt/airflow/scripts_v2
+```
+
+---
+
+## DDL Star Schema Gold (`sql_v2/05_create_gold.sql`)
+
+**Wajib dijalankan sekali di awal** (sebelum menjalankan `build_gold.py`) agar tabel dimensi dan fakta sudah tersedia di PostgreSQL:
+
+```sql
+CREATE SCHEMA IF NOT EXISTS gold;
+
+-- 1. Dimensi Kendaraan
+CREATE TABLE IF NOT EXISTS gold.dim_vehicle (
+    vehicle_key       BIGSERIAL PRIMARY KEY,
+    manufacturer      TEXT,
+    model             TEXT,
+    model_year        INT NOT NULL,
+    condition         TEXT,
+    cylinders         TEXT,
+    fuel              TEXT,
+    transmission      TEXT,
+    drive             TEXT,
+    size              TEXT,
+    vehicle_type      TEXT,
+    paint_color       TEXT,
+    title_status      TEXT,
+    CONSTRAINT uq_dim_vehicle UNIQUE (
+        manufacturer, model, model_year, condition, cylinders,
+        fuel, transmission, drive, size, vehicle_type, paint_color, title_status
+    )
+);
+
+-- 2. Dimensi Lokasi
+CREATE TABLE IF NOT EXISTS gold.dim_location (
+    location_key      BIGSERIAL PRIMARY KEY,
+    state             TEXT,
+    region            TEXT,
+    region_url        TEXT,
+    latitude          DOUBLE PRECISION,
+    longitude         DOUBLE PRECISION,
+    CONSTRAINT uq_dim_location UNIQUE (state, region, latitude, longitude)
+);
+
+-- 3. Dimensi Tanggal (Posting Date)
+CREATE TABLE IF NOT EXISTS gold.dim_date (
+    date_key          INT PRIMARY KEY,          -- Format: YYYYMMDD
+    full_date         DATE NOT NULL UNIQUE,
+    posting_year      INT NOT NULL,
+    posting_month     INT NOT NULL,
+    posting_day       INT NOT NULL,
+    year_month        TEXT NOT NULL,            -- Format: YYYY-MM
+    day_of_week       INT NOT NULL,
+    is_weekend        BOOLEAN NOT NULL
+);
+
+-- 4. Tabel Fakta Listing
+CREATE TABLE IF NOT EXISTS gold.fact_listing (
+    listing_id        BIGINT PRIMARY KEY,       -- ID asli dari Craigslist
+    vehicle_key       BIGINT NOT NULL REFERENCES gold.dim_vehicle(vehicle_key) ON DELETE CASCADE,
+    location_key      BIGINT NOT NULL REFERENCES gold.dim_location(location_key) ON DELETE CASCADE,
+    date_key          INT NOT NULL REFERENCES gold.dim_date(date_key) ON DELETE CASCADE,
+    vin               TEXT,
+    url               TEXT,
+    price             NUMERIC(12, 2) NOT NULL CHECK (price > 0),
+    odometer          DOUBLE PRECISION NOT NULL CHECK (odometer >= 0),
+    vehicle_age_years INT,
+    posting_date      TIMESTAMPTZ,
+    created_at        TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Index untuk mempercepat query Data Mart & filter Metabase
+CREATE INDEX IF NOT EXISTS idx_fact_vehicle_key  ON gold.fact_listing (vehicle_key);
+CREATE INDEX IF NOT EXISTS idx_fact_location_key ON gold.fact_listing (location_key);
+CREATE INDEX IF NOT EXISTS idx_fact_date_key     ON gold.fact_listing (date_key);
+```
+
 ---
 
 ## Cara Menjalankan
@@ -138,19 +234,22 @@ docker compose exec postgres psql -U airflow -c "CREATE DATABASE medallion_vehic
 ### 2. Eksekusi Manual per Tahap (Lokal)
 ```powershell
 # 1. Ingest Kaggle -> Bronze (+ archive otomatis ke MinIO)
-python .\scripts\ingest_bronze.py
+python .\scripts_v2\ingest_bronze.py
 
 # 2. Transformasi Bronze -> Silver (Full Refresh atomik)
-python .\scripts\transform_silver.py
+python .\scripts_v2\transform_silver.py
 
-# 3. Build Star Schema (Gold)
-python .\scripts\build_gold.py
+# 3. Buat Tabel Star Schema Gold (wajib sekali di awal sebelum build_gold.py)
+Get-Content .\sql_v2\05_create_gold.sql | docker compose exec -T postgres psql -U airflow -d medallion_vehicles
 
-# 4. Jalankan Data Quality Check
-python .\scripts\quality_check.py
+# 4. Build / Isi Star Schema (Gold)
+python .\scripts_v2\build_gold.py
 
-# 5. Pasang VIEW Data Mart untuk Dashboard
-Get-Content .\sql\06_create_data_marts.sql | docker compose exec -T postgres psql -U airflow -d medallion_vehicles
+# 5. Jalankan Data Quality Check
+python .\scripts_v2\quality_check.py
+
+# 6. Pasang VIEW Data Mart untuk Dashboard
+Get-Content .\sql_v2\06_create_data_marts.sql | docker compose exec -T postgres psql -U airflow -d medallion_vehicles
 ```
 
 ### 3. Orkestrasi Otomatis via Apache Airflow
@@ -161,6 +260,15 @@ Get-Content .\sql\06_create_data_marts.sql | docker compose exec -T postgres psq
    ```text
    ingest_bronze >> transform_silver >> build_gold >> quality_check
    ```
+
+> **Catatan Python 3.8 di Airflow 2.8.1:** Modul bawaan `zoneinfo` baru tersedia di Python 3.9+. Pastikan skrip di `scripts_v2/` menggunakan fallback berikut:
+> ```python
+> try:
+>     from zoneinfo import ZoneInfo
+> except ImportError:
+>     import pytz
+>     ZoneInfo = pytz.timezone
+> ```
 
 ---
 
