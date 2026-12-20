@@ -239,16 +239,13 @@ python .\scripts_v2\ingest_bronze.py
 # 2. Transformasi Bronze -> Silver (Full Refresh atomik)
 python .\scripts_v2\transform_silver.py
 
-# 3. Buat Tabel Star Schema Gold (wajib sekali di awal sebelum build_gold.py)
-Get-Content .\sql_v2\05_create_gold.sql | docker compose exec -T postgres psql -U airflow -d medallion_vehicles
-
-# 4. Build / Isi Star Schema (Gold)
+# 3. Build / Isi Star Schema (Gold)
 python .\scripts_v2\build_gold.py
 
-# 5. Jalankan Data Quality Check
+# 4. Jalankan Data Quality Check
 python .\scripts_v2\quality_check.py
 
-# 6. Pasang VIEW Data Mart untuk Dashboard
+# 5. Pasang VIEW Data Mart untuk Dashboard
 Get-Content .\sql_v2\06_create_data_marts.sql | docker compose exec -T postgres psql -U airflow -d medallion_vehicles
 ```
 
